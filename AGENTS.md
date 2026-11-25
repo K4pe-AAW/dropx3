@@ -57,7 +57,8 @@ curation tool for a different, 40s-men-focused brand) — do not merge them.
   interleave brands before applying the per-run AI drafting cap, and never guess a product URL or use retailer
   photography as an official brand image. LEMAIRE is an international designer label but belongs to the same
   curated designer-priority lane for DROP's editorial mix.
-- Keep 16 internal X candidates, but publish at most 10 Typefully posts per JST day. Publish only fresh release,
+- Keep 16 internal X candidates, but publish at most 10 Typefully posts per JST day and at most four `new_article`
+  posts. Release-day and material-update posts do not consume that four-post new-arrival cap. Publish only fresh release,
   new-arrival, or material-update posts in the domestic-designer or streetwear lanes. A day may contain fewer than
   10 posts when the focused candidates are weak or absent. Allow at most one Goss!p/rumor post per JST day with a
   prominent unconfirmed label; never auto-publish leak candidates. Spread posts across 10:00, 11:00, 12:00, 13:00,

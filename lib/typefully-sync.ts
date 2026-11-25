@@ -3,6 +3,7 @@ import type { SocialPostDraft, SocialQueueState } from "./social-promotion"
 export const TYPEFULLY_SOCIAL_SET_ID = 336958
 export const TYPEFULLY_X_USERNAME = "dropx3tokyo"
 export const TYPEFULLY_QUEUE_TARGET = 10
+export const TYPEFULLY_NEW_ARTICLE_LIMIT = 4
 export const TYPEFULLY_DAILY_SLOTS = [
   { h: 10, m: 0 },
   { h: 11, m: 0 },
@@ -77,15 +78,22 @@ export function isTypefullyCandidateApproved(candidate: SocialPostDraft): boolea
   return candidate.focusLane === "domestic" || candidate.focusLane === "street"
 }
 
-export function selectTypefullyCandidates(candidates: SocialPostDraft[], gossipLimit = 1): SocialPostDraft[] {
+export function selectTypefullyCandidates(
+  candidates: SocialPostDraft[],
+  gossipLimit = 1,
+  newArticleLimit = TYPEFULLY_NEW_ARTICLE_LIMIT
+): SocialPostDraft[] {
   const selected: SocialPostDraft[] = []
   let gossipCount = 0
+  let newArticleCount = 0
   for (const candidate of candidates) {
     if (!isTypefullyCandidateApproved(candidate)) continue
     const isGossip = /^Goss!p・未確認｜/.test(candidate.text)
     if (isGossip && gossipCount >= gossipLimit) continue
+    if (candidate.kind === "new_article" && newArticleCount >= newArticleLimit) continue
     selected.push(candidate)
     if (isGossip) gossipCount += 1
+    if (candidate.kind === "new_article") newArticleCount += 1
     if (selected.length >= TYPEFULLY_QUEUE_TARGET) break
   }
   return selected

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { draftTitle, isTypefullyCandidateApproved, jstMinuteKey, sameDayArticleKey, selectTypefullyCandidates, TYPEFULLY_DAILY_SLOTS, TYPEFULLY_QUEUE_TARGET } from "./typefully-sync"
+import { draftTitle, isTypefullyCandidateApproved, jstMinuteKey, sameDayArticleKey, selectTypefullyCandidates, TYPEFULLY_DAILY_SLOTS, TYPEFULLY_NEW_ARTICLE_LIMIT, TYPEFULLY_QUEUE_TARGET } from "./typefully-sync"
 import type { SocialPostDraft } from "./social-promotion"
 
 const candidate: SocialPostDraft = {
@@ -61,7 +61,7 @@ test("Typefullyの予約時刻は表記差があってもJST分単位で同じ�
   assert.equal(jstMinuteKey("2026-10-17T07:30:45+09:00"), "2026-10-17 07:30")
 })
 
-test("Typefully公開候補はドメブラ・ストリートの新着だけを最大10件選ぶ", () => {
+test("Typefully公開候補はドメブラ・ストリートに限定し、新着は1日最大4件にする", () => {
   const focused = Array.from({ length: 12 }, (_, index): SocialPostDraft => ({
     ...candidate,
     id: `article-${index}:new_article:2026-09-29`,
@@ -72,8 +72,35 @@ test("Typefully公開候補はドメブラ・ストリートの新着だけを�
     { ...candidate, id: "other:new_article:2026-09-29", focusLane: "other" },
     ...focused,
   ])
-  assert.equal(selected.length, 10)
+  assert.equal(TYPEFULLY_NEW_ARTICLE_LIMIT, 4)
+  assert.equal(selected.length, 4)
   assert.ok(selected.every((item) => item.focusLane === "domestic" || item.focusLane === "street"))
+})
+
+test("発売日と販売情報更新は新着上限の対象外にして最大10件まで選ぶ", () => {
+  const releaseDays = Array.from({ length: 4 }, (_, index): SocialPostDraft => ({
+    ...candidate,
+    id: `release-${index}:release_day:2026-09-29`,
+    articleId: `release-${index}`,
+    kind: "release_day",
+  }))
+  const updates = Array.from({ length: 2 }, (_, index): SocialPostDraft => ({
+    ...candidate,
+    id: `update-${index}:article_update:2026-09-29`,
+    articleId: `update-${index}`,
+    kind: "article_update",
+  }))
+  const newArticles = Array.from({ length: 8 }, (_, index): SocialPostDraft => ({
+    ...candidate,
+    id: `new-${index}:new_article:2026-09-29`,
+    articleId: `new-${index}`,
+  }))
+
+  const selected = selectTypefullyCandidates([...releaseDays, ...updates, ...newArticles])
+  assert.equal(selected.length, 10)
+  assert.equal(selected.filter((item) => item.kind === "new_article").length, 4)
+  assert.equal(selected.filter((item) => item.kind === "release_day").length, 4)
+  assert.equal(selected.filter((item) => item.kind === "article_update").length, 2)
 })
 
 test("Goss!pは1日1件まで許可し、リークはTypefully自動公開候補にしない", () => {
