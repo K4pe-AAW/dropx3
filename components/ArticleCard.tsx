@@ -31,7 +31,7 @@ export function ArticleCard({
 }: {
   article: Article
   priority?: boolean
-  placement?: "latest" | "related"
+  placement?: "latest" | "related" | "brand_commerce"
   position?: number
 }) {
   const card = (

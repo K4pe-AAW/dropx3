@@ -9,6 +9,7 @@ import { canonicalBrandName } from "@/lib/brands"
 import { getBrandHubProfile } from "@/lib/brand-hubs"
 import { buildReleaseCalendar } from "@/lib/release-calendar"
 import { serializeJsonLd } from "@/lib/json-ld"
+import { socialPostValueScore } from "@/lib/social-promotion"
 import Link from "next/link"
 
 const PAGE_SIZE = 12
@@ -58,6 +59,11 @@ export default async function BrandPage({
   const upcoming = buildReleaseCalendar(articles)
     .filter((item) => item.date >= today)
     .slice(0, 5)
+  const commerceReady = articles
+    .map((article) => ({ article, score: socialPostValueScore(article) }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score || Date.parse(b.article.publishedAt) - Date.parse(a.article.publishedAt))
+    .slice(0, 3)
   const pageUrl = new URL(`/brand/${encodeURIComponent(canonicalName)}`, siteConfig.url).toString()
   const jsonLd = profile ? {
     "@context": "https://schema.org",
@@ -115,6 +121,28 @@ export default async function BrandPage({
               </li>
             ))}
           </ul>
+        </section>
+      )}
+      {commerceReady.length > 0 && (
+        <section className="mb-6 rounded-2xl border border-accent/40 bg-accent/5 p-5 sm:mb-8">
+          <div className="mb-4 max-w-2xl">
+            <p className="text-[10px] font-black tracking-[0.22em] text-accent">SHOPPING GUIDE</p>
+            <h2 className="text-lg font-black">販売先・価格を確認しやすい記事</h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              商品ページ、販売先、価格、発売日の確認情報が多い記事を優先しています。在庫はリンク先で確認してください。
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-3 sm:gap-y-6">
+            {commerceReady.map(({ article }, index) => (
+              <ArticleCard
+                key={article.id}
+                article={article}
+                priority={index === 0}
+                placement="brand_commerce"
+                position={index + 1}
+              />
+            ))}
+          </div>
         </section>
       )}
       <div className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-[1fr_300px] lg:gap-10">
