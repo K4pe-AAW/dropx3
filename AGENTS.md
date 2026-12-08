@@ -64,6 +64,8 @@ curation tool for a different, 40s-men-focused brand) — do not merge them.
   prominent unconfirmed label; never auto-publish leak candidates. Spread posts across 10:00, 11:00, 12:00, 13:00,
   14:00, 15:00, 16:00, 17:00, 18:00, and 20:00 JST, and do not repeat the same article/product within 7 days.
   Deduplicate different articles that share the same concrete product/style code before filling the X queue.
+  Production Typefully sync must run from Vercel Cron (`/api/cron/typefully-sync`), not a local Mac or OpenClaw
+  automation, so X scheduling continues while the operator's computer is offline.
 - Public article pages always keep visible price/release/purchase information, but never emit
   `Product` or `Offer` JSON-LD, including BUY/PICKS. DROP DROP DROP is an editorial affiliate medium,
   not the seller, and Product+Offer causes Google to inspect article pages as merchant listings.

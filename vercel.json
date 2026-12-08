@@ -31,6 +31,10 @@
     {
       "path": "/api/cron/social-queue",
       "schedule": "20 * * * *"
+    },
+    {
+      "path": "/api/cron/typefully-sync",
+      "schedule": "25 * * * *"
     }
   ]
 }

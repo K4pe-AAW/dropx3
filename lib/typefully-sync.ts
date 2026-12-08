@@ -38,6 +38,7 @@ type SyncDependencies = {
   apiKey: string
   fetchImpl?: typeof fetch
   feedUrl?: string
+  feed?: SocialQueueState
   now?: Date
 }
 
@@ -233,6 +234,7 @@ export async function syncTypefullyX({
   apiKey,
   fetchImpl = fetch,
   feedUrl = "https://dropx3.com/api/social-feed",
+  feed: providedFeed,
   now = new Date(),
 }: SyncDependencies): Promise<TypefullySyncResult> {
   if (!apiKey) throw new Error("TYPEFULLY_API_KEY is required")
@@ -246,9 +248,12 @@ export async function syncTypefullyX({
     throw new Error(`Typefully social set mismatch: ${socialSet.username ?? "unknown"}`)
   }
 
-  const feedResponse = await fetchImpl(feedUrl, { cache: "no-store" })
-  if (!feedResponse.ok) throw new Error(`Social feed ${feedResponse.status}`)
-  const feed = (await feedResponse.json()) as SocialQueueState
+  let feed = providedFeed
+  if (!feed) {
+    const feedResponse = await fetchImpl(feedUrl, { cache: "no-store" })
+    if (!feedResponse.ok) throw new Error(`Social feed ${feedResponse.status}`)
+    feed = (await feedResponse.json()) as SocialQueueState
+  }
   if (feed.mode !== "typefully" || !feed.generatedAt) throw new Error("Social feed is not ready for Typefully")
   if (now.getTime() - Date.parse(feed.generatedAt) > 2 * 60 * 60 * 1000) throw new Error("Social feed is stale")
 
