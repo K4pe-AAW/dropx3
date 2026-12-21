@@ -10,7 +10,11 @@ export async function GET(req: NextRequest) {
   }
   try {
     const result = await normalizeStoredForeignPrices()
-    console.info("foreign price normalization completed", result)
+    console.info("foreign price normalization completed", {
+      articlesUpdated: result.articlesUpdated,
+      draftsUpdated: result.draftsUpdated,
+      scheduledUpdated: result.scheduledUpdated,
+    })
     return NextResponse.json({ ok: true, ...result })
   } catch (error) {
     return NextResponse.json({
