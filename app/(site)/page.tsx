@@ -24,12 +24,27 @@ export async function generateMetadata({
   const parsedPage = Number.parseInt(page ?? "1", 10)
   const currentPage = Number.isFinite(parsedPage) && parsedPage > 1 ? parsedPage : 1
   const canonical = currentPage === 1 ? absoluteUrl("/") : absoluteUrl(`/?page=${currentPage}`)
+  const homeTitle = `${siteConfig.name} | ${siteConfig.tagline}`
+  const pageTitle = currentPage === 1 ? homeTitle : `記事一覧 ${currentPage}ページ目 | ${siteConfig.name}`
 
   return {
-    title: currentPage === 1 ? undefined : `記事一覧 ${currentPage}ページ目`,
+    // Next.js 16では子ページ側の undefined がRootLayoutのdefault titleを
+    // 打ち消すため、トップも明示する。検索結果とSNSカードで無題にしない。
+    title: { absolute: pageTitle },
     description: siteConfig.description,
     alternates: { canonical },
-    openGraph: { url: canonical },
+    openGraph: {
+      title: pageTitle,
+      description: siteConfig.description,
+      url: canonical,
+      type: "website",
+      siteName: siteConfig.name,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: pageTitle,
+      description: siteConfig.description,
+    },
   }
 }
 
