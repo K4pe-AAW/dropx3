@@ -32,11 +32,20 @@ export async function normalizeStoredForeignPrices() {
   const draftTargets = drafts.filter(hasForeignPrice)
   const scheduledTargets = scheduled.filter(hasForeignPrice)
 
-  const [normalizedArticles, normalizedDrafts, normalizedScheduled] = await Promise.all([
+  const [articleCandidates, draftCandidates, scheduledCandidates] = await Promise.all([
     Promise.all(articleTargets.map((article) => normalizeArticleForeignPrices(article))),
     Promise.all(draftTargets.map((draft) => normalizeDraftForeignPrices(draft))),
     Promise.all(scheduledTargets.map((article) => normalizeScheduledArticleForeignPrices(article))),
   ])
+  const normalizedArticles = articleCandidates.filter((article, index) => (
+    JSON.stringify(article) !== JSON.stringify(articleTargets[index])
+  ))
+  const normalizedDrafts = draftCandidates.filter((draft, index) => (
+    JSON.stringify(draft) !== JSON.stringify(draftTargets[index])
+  ))
+  const normalizedScheduled = scheduledCandidates.filter((article, index) => (
+    JSON.stringify(article) !== JSON.stringify(scheduledTargets[index])
+  ))
 
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-")
   if (normalizedArticles.length > 0) {
