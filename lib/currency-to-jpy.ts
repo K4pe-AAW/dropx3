@@ -177,6 +177,10 @@ async function normalizePriceBearingFields<T extends Article | ScheduledArticle>
     excerpt: await convert(article.excerpt),
     bodyParagraphs: await Promise.all(article.bodyParagraphs.map(convert)),
     coverImageAlt: await convert(article.coverImageAlt),
+    ...(article.coverImageCredit ? { coverImageCredit: await convert(article.coverImageCredit) } : {}),
+    ...(article.editorialAuthor ? { editorialAuthor: await convert(article.editorialAuthor) } : {}),
+    ...(article.seriesName ? { seriesName: await convert(article.seriesName) } : {}),
+    brands: await Promise.all(article.brands.map(convert)),
     galleryImages: await Promise.all(article.galleryImages.map(async (image) => ({
       ...image,
       alt: await convert(image.alt),
@@ -192,10 +196,16 @@ async function normalizePriceBearingFields<T extends Article | ScheduledArticle>
     ...(article.snapProfile ? {
       snapProfile: {
         ...article.snapProfile,
+        displayName: await convert(article.snapProfile.displayName),
+        ...(article.snapProfile.ageGroup ? { ageGroup: await convert(article.snapProfile.ageGroup) } : {}),
+        ...(article.snapProfile.occupation ? { occupation: await convert(article.snapProfile.occupation) } : {}),
+        ...(article.snapProfile.location ? { location: await convert(article.snapProfile.location) } : {}),
         stylePoint: await convert(article.snapProfile.stylePoint),
         items: await Promise.all(article.snapProfile.items.map(async (item) => ({
           ...item,
+          brand: await convert(item.brand),
           itemName: await convert(item.itemName),
+          ...(item.category ? { category: await convert(item.category) } : {}),
           ...(item.note ? { note: await convert(item.note) } : {}),
         }))),
       },
@@ -203,12 +213,24 @@ async function normalizePriceBearingFields<T extends Article | ScheduledArticle>
     ...(article.colorways ? {
       colorways: await Promise.all(article.colorways.map(async (item) => ({
         ...item,
+        colorName: await convert(item.colorName),
+        ...(item.size ? { size: await convert(item.size) } : {}),
+        ...(item.releaseDate ? { releaseDate: await convert(item.releaseDate) } : {}),
+        ...(item.retailers ? { retailers: await Promise.all(item.retailers.map(convert)) } : {}),
         ...(item.price ? { price: await convert(item.price) } : {}),
+      }))),
+    } : {}),
+    ...(article.purchaseChannels ? {
+      purchaseChannels: await Promise.all(article.purchaseChannels.map(async (item) => ({
+        ...item,
+        retailerName: await convert(item.retailerName),
+        ...(item.date ? { date: await convert(item.date) } : {}),
       }))),
     } : {}),
     affiliateLinks: await Promise.all(article.affiliateLinks.map(async (item) => ({
       ...item,
       label: await convert(item.label),
+      retailer: await convert(item.retailer),
       ...(item.price ? { price: await convert(item.price) } : {}),
     }))),
     ...(article.relatedArticles ? {
@@ -225,6 +247,14 @@ async function normalizePriceBearingFields<T extends Article | ScheduledArticle>
         ...(item.price ? { price: await convert(item.price) } : {}),
       }))),
     } : {}),
+    officialLinks: await Promise.all(article.officialLinks.map(async (item) => ({
+      ...item,
+      label: await convert(item.label),
+    }))),
+    sourceRefs: await Promise.all(article.sourceRefs.map(async (item) => ({
+      ...item,
+      name: await convert(item.name),
+    }))),
   }
 }
 
@@ -247,12 +277,57 @@ export async function normalizeDraftForeignPrices(draft: Draft, rateProvider?: J
     title: await convert(draft.title),
     excerpt: await convert(draft.excerpt),
     bodyParagraphs: await Promise.all(draft.bodyParagraphs.map(convert)),
+    ...(draft.editorialAuthor ? { editorialAuthor: await convert(draft.editorialAuthor) } : {}),
+    ...(draft.seriesName ? { seriesName: await convert(draft.seriesName) } : {}),
+    brands: await Promise.all(draft.brands.map(convert)),
     tags: await Promise.all(draft.tags.map(convert)),
     suggestedAffiliateSearch: await Promise.all(draft.suggestedAffiliateSearch.map(convert)),
+    sourceRefs: await Promise.all(draft.sourceRefs.map(async (item) => ({ ...item, name: await convert(item.name) }))),
+    ...(draft.suggestedGalleryImages ? {
+      suggestedGalleryImages: await Promise.all(draft.suggestedGalleryImages.map(async (image) => ({
+        ...image,
+        alt: await convert(image.alt),
+        ...(image.credit ? { credit: await convert(image.credit) } : {}),
+      }))),
+    } : {}),
+    ...(draft.snapProfile ? {
+      snapProfile: {
+        ...draft.snapProfile,
+        displayName: await convert(draft.snapProfile.displayName),
+        ...(draft.snapProfile.ageGroup ? { ageGroup: await convert(draft.snapProfile.ageGroup) } : {}),
+        ...(draft.snapProfile.occupation ? { occupation: await convert(draft.snapProfile.occupation) } : {}),
+        ...(draft.snapProfile.location ? { location: await convert(draft.snapProfile.location) } : {}),
+        stylePoint: await convert(draft.snapProfile.stylePoint),
+        items: await Promise.all(draft.snapProfile.items.map(async (item) => ({
+          ...item,
+          brand: await convert(item.brand),
+          itemName: await convert(item.itemName),
+          ...(item.category ? { category: await convert(item.category) } : {}),
+          ...(item.note ? { note: await convert(item.note) } : {}),
+        }))),
+      },
+    } : {}),
     ...(draft.suggestedColorways ? {
       suggestedColorways: await Promise.all(draft.suggestedColorways.map(async (item) => ({
         ...item,
+        colorName: await convert(item.colorName),
+        ...(item.size ? { size: await convert(item.size) } : {}),
+        ...(item.releaseDate ? { releaseDate: await convert(item.releaseDate) } : {}),
+        ...(item.retailers ? { retailers: await Promise.all(item.retailers.map(convert)) } : {}),
         ...(item.price ? { price: await convert(item.price) } : {}),
+      }))),
+    } : {}),
+    ...(draft.suggestedPurchaseChannels ? {
+      suggestedPurchaseChannels: await Promise.all(draft.suggestedPurchaseChannels.map(async (item) => ({
+        ...item,
+        retailerName: await convert(item.retailerName),
+        ...(item.date ? { date: await convert(item.date) } : {}),
+      }))),
+    } : {}),
+    ...(draft.suggestedOfficialLinks ? {
+      suggestedOfficialLinks: await Promise.all(draft.suggestedOfficialLinks.map(async (item) => ({
+        ...item,
+        label: await convert(item.label),
       }))),
     } : {}),
   }
