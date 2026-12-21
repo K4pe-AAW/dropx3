@@ -9,7 +9,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
   try {
-    return NextResponse.json({ ok: true, ...(await normalizeStoredForeignPrices()) })
+    const result = await normalizeStoredForeignPrices()
+    console.info("foreign price normalization completed", result)
+    return NextResponse.json({ ok: true, ...result })
   } catch (error) {
     return NextResponse.json({
       ok: false,
