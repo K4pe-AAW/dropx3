@@ -17,6 +17,10 @@ import { areUpToDateFullressDuplicates, prefersUpToDate } from "./media-source-p
 import { readBlobJsonWithEtag } from "./blob-json"
 import { canonicalBrandName, canonicalBrandNames } from "./brands"
 import { SingleFlightCache } from "./single-flight-cache"
+import {
+  normalizeArticleForeignPrices,
+  normalizeScheduledArticleForeignPrices,
+} from "./currency-to-jpy"
 
 export const ARTICLES_PATH = "data/articles.json"
 export const DRAFTS_PATH = "data/drafts.json"
@@ -204,11 +208,18 @@ export async function getArticleById(id: string): Promise<Article | undefined> {
 
 /** 公開済み記事を編集する。slugは変更しない(公開URL・外部からのリンクを壊さないため) */
 export async function updateArticle(id: string, patch: Partial<Omit<Article, "id" | "slug">>): Promise<Article> {
+  const existing = await getArticleById(id)
+  if (!existing) throw new Error(`article not found: ${id}`)
+  const normalized = await normalizeArticleForeignPrices({
+    ...existing,
+    ...patch,
+    updatedAt: new Date().toISOString(),
+  })
   let updated: Article | undefined
   await mutateArticles((data) => {
     const article = data.articles.find((a) => a.id === id)
     if (!article) throw new Error(`article not found: ${id}`)
-    Object.assign(article, patch, { updatedAt: new Date().toISOString() })
+    Object.assign(article, normalized)
     data.lastUpdated = new Date().toISOString()
     updated = article
     return data
@@ -344,9 +355,10 @@ export async function getArchiveMonths(): Promise<{ key: string; label: string; 
 }
 
 export async function publishArticle(article: Article) {
+  const normalized = await normalizeArticleForeignPrices(article)
   await mutateArticles((data) => {
-    data.articles = data.articles.filter((a) => a.id !== article.id)
-    data.articles.unshift(article)
+    data.articles = data.articles.filter((a) => a.id !== normalized.id)
+    data.articles.unshift(normalized)
     data.lastUpdated = new Date().toISOString()
     return data
   })
@@ -575,9 +587,10 @@ export async function getScheduledArticles(): Promise<ScheduledArticle[]> {
 }
 
 export async function addScheduledArticle(article: ScheduledArticle) {
+  const normalized = await normalizeScheduledArticleForeignPrices(article)
   await mutateScheduledArticles((data) => {
-    data.scheduled = data.scheduled.filter((a) => a.id !== article.id)
-    data.scheduled.push(article)
+    data.scheduled = data.scheduled.filter((a) => a.id !== normalized.id)
+    data.scheduled.push(normalized)
     return data
   })
 }
@@ -602,9 +615,10 @@ export async function promoteDueScheduledArticles(): Promise<{ promoted: number;
   const now = Date.now()
   const due = scheduled.filter((a) => new Date(a.scheduledPublishAt).getTime() <= now)
   if (due.length === 0) return { promoted: 0, titles: [] }
+  const normalizedDue = await Promise.all(due.map((article) => normalizeScheduledArticleForeignPrices(article)))
 
   await mutateArticles((articlesData) => {
-    for (const item of due) {
+    for (const item of normalizedDue) {
       const { scheduledPublishAt, ...rest } = item
       const article: Article = { ...rest, publishedAt: scheduledPublishAt }
       articlesData.articles = articlesData.articles.filter((a) => a.id !== article.id)
@@ -619,7 +633,7 @@ export async function promoteDueScheduledArticles(): Promise<{ promoted: number;
     return scheduledData
   })
 
-  return { promoted: due.length, titles: due.map((a) => a.title) }
+  return { promoted: normalizedDue.length, titles: normalizedDue.map((a) => a.title) }
 }
 
 // --- クローリング対象(YouTubeチャンネル・ブランド公式サイト) ---

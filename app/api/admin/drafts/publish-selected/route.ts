@@ -3,6 +3,7 @@ import { readDrafts, mutateDrafts, mutateArticles, mutateScheduledArticles } fro
 import { computeNextSlot } from "@/lib/publish-schedule"
 import type { Article, ScheduledArticle } from "@/lib/types"
 import { draftToBulkArticleShape } from "@/lib/bulk-publish"
+import { normalizeDraftForeignPrices } from "@/lib/currency-to-jpy"
 
 // 公開Blobの上書き直後は最新内容の取得まで最大60秒かかるため、安全なETag再試行を完了できる枠を確保する。
 export const maxDuration = 120
@@ -41,14 +42,15 @@ export async function POST(req: NextRequest) {
   // SNAPは人物情報と掲載同意の個別確認が必要なため、一括公開の対象にしない。
   const ready = targets.filter((d) => Boolean(d.suggestedCoverImage) && d.contentType !== "SNAP")
   const skipped = targets.filter((d) => !d.suggestedCoverImage || d.contentType === "SNAP")
+  const normalizedReady = await Promise.all(ready.map((draft) => normalizeDraftForeignPrices(draft)))
 
-  if (ready.length > 0) {
+  if (normalizedReady.length > 0) {
     if (autoSchedule) {
       // scheduledData.scheduledへのpushだけを次のcomputeNextSlot呼び出しの入力にする(既に
       // 割り当てた分を別配列でも二重に数えると、1枠2件のはずが1件ごとに次枠へ進んでしまうため)。
       // mutateScheduledArticlesで包むことで、他の予約リクエストと競合してもETagで安全にやり直す
       await mutateScheduledArticles((scheduledData) => {
-        for (const draft of ready) {
+        for (const draft of normalizedReady) {
           const slot = computeNextSlot(scheduledData.scheduled.map((s) => s.scheduledPublishAt))
           const iso = slot.toISOString()
           const article = draftToBulkArticleShape(draft)
@@ -60,7 +62,7 @@ export async function POST(req: NextRequest) {
       })
     } else if (scheduledIso) {
       await mutateScheduledArticles((scheduledData) => {
-        for (const draft of ready) {
+        for (const draft of normalizedReady) {
           const article = draftToBulkArticleShape(draft)
           const scheduled: ScheduledArticle = { ...article, scheduledPublishAt: scheduledIso }
           scheduledData.scheduled = scheduledData.scheduled.filter((s) => s.id !== scheduled.id)
@@ -71,7 +73,7 @@ export async function POST(req: NextRequest) {
     } else {
       const now = new Date().toISOString()
       await mutateArticles((articlesData) => {
-        for (const draft of ready) {
+        for (const draft of normalizedReady) {
           const article: Article = { ...draftToBulkArticleShape(draft), publishedAt: now }
           articlesData.articles = articlesData.articles.filter((existing) => existing.id !== article.id)
           articlesData.articles.unshift(article)
@@ -82,14 +84,14 @@ export async function POST(req: NextRequest) {
     }
 
     await mutateDrafts((data) => {
-      data.drafts = data.drafts.filter((d) => !ready.some((r) => r.id === d.id))
+      data.drafts = data.drafts.filter((d) => !normalizedReady.some((r) => r.id === d.id))
       return data
     })
   }
 
   return NextResponse.json({
     ok: true,
-    published: ready.length,
+    published: normalizedReady.length,
     scheduled: autoSchedule || Boolean(scheduledIso),
     skipped: skipped.length,
     skippedTitles: skipped.map((d) => d.title),

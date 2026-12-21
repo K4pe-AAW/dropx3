@@ -40,6 +40,9 @@ curation tool for a different, 40s-men-focused brand) — do not merge them.
 - Generated standard/YouTube article prose should target 2–3 explanatory paragraphs and roughly
   400–600 Japanese characters, excluding the item-information block. Preserve verified price,
   release date, retailer, model number, size, and material facts.
+- Never publish a foreign-currency price (USD, EUR, GBP, etc.) as-is. Convert verified source prices
+  to reference JPY using the article/source date and show the rate date. If the rate cannot be fetched
+  or any foreign-currency price remains after conversion, fail closed and stop publication.
 - Automatic publishing is mens/unisex-led. Across each four-hour six-article cycle, publish no more
   than one explicitly women-focused article. Detect women-focused items only from explicit wording
   such as ウィメンズ/レディース/Women's; never infer gender from a brand or visual impression.

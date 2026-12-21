@@ -11,6 +11,7 @@ import {
 } from "./information-status"
 import { STANDARD_ARTICLE_BODY_GUIDELINE } from "./article-writing-guidelines"
 import { withSeoTopicTags } from "./seo-topics"
+import { normalizeDraftForeignPrices } from "./currency-to-jpy"
 
 const CATEGORY_SLUGS = siteConfig.categories.map((c) => c.slug)
 const DEFAULT_CATEGORY: Category = "sneaker"
@@ -262,7 +263,7 @@ suggestedOfficialLinksとしてそのURLとブランド/店舗名を拾うこと
     {
       "colorName": "カラー名(抜粋に記載があれば。単色展開で色名の言及が無ければキー自体を省略)",
       "styleCode": "型番/品番(抜粋にあれば、無ければキー自体を省略)",
-      "price": "価格(抜粋の表記そのまま。例: '¥24,200（税込）'。無ければキー自体を省略)",
+      "price": "価格(抜粋の表記を正確に保持。外貨は勝手に換算せず、そのまま返す。公開前にシステムが公開日基準の参考為替で円換算する。無ければキー自体を省略)",
       "size": "サイズ展開(抜粋にあれば、無ければキー自体を省略)",
       "releaseDate": "発売日(抜粋の表記そのまま。年は実際に書かれている場合のみ。無ければキー自体を省略)"
     }
@@ -348,7 +349,7 @@ export async function draftFromRawItem(item: RawItem): Promise<Draft> {
     ? ensureUnconfirmedTitle(rawTitle, informationStatus)
     : removeGosspTitlePrefix(rawTitle)
 
-  return {
+  const draft: Draft = {
     id: generateId(`${item.sourceUrl}-draft`),
     status: "pending",
     title: draftTitle,
@@ -403,6 +404,7 @@ export async function draftFromRawItem(item: RawItem): Promise<Draft> {
       ? { suggestedGalleryImages: pageImages.slice(1).map((url) => ({ url, alt: draftTitle })) }
       : {}),
   }
+  return normalizeDraftForeignPrices(draft)
 }
 
 export async function draftFromRawItems(

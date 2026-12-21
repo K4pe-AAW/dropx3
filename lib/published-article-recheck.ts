@@ -3,6 +3,7 @@ import { buildRakutenProductLink, isSafeExternalUrl, sanitizeAffiliateLinks } fr
 import { isDirectRakutenProductUrl, removeGosspTitlePrefix } from "./information-status"
 import { mutateArticles, mutateJson, readArticles } from "./storage"
 import type { Article, InformationStatus } from "./types"
+import { normalizeArticleForeignPrices } from "./currency-to-jpy"
 
 export const PUBLISHED_RECHECK_STATE_PATH = "data/published-article-recheck-state-v1.json"
 export const MAX_RECHECKS_PER_RUN = 4
@@ -133,10 +134,20 @@ export async function runPublishedArticleRecheck(
 
   if (results.length > 0) {
     const byId = new Map(results.map((result) => [result.articleId, result]))
+    const normalizedById = new Map<string, Article>()
+    for (const article of articles) {
+      const result = byId.get(article.id)
+      if (result) normalizedById.set(article.id, await normalizeArticleForeignPrices({ ...article, ...result.patch }))
+    }
     await mutateArticles((data) => {
       data.articles = data.articles.map((article) => {
         const result = byId.get(article.id)
-        return result ? { ...article, ...result.patch } : article
+        const normalized = normalizedById.get(article.id)
+        if (!result || !normalized) return article
+        const patch = Object.fromEntries(
+          Object.keys(result.patch).map((key) => [key, normalized[key as keyof Article]])
+        ) as Partial<Article>
+        return { ...article, ...patch }
       })
       if (results.some((result) => result.materiallyUpdated)) data.lastUpdated = checkedAt
       return data

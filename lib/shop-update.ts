@@ -2,6 +2,7 @@ import { mutateArticles, generateId, generateSlug } from "@/lib/storage"
 import { isSafeExternalUrl, sanitizeAffiliateLinks } from "@/lib/affiliate"
 import type { AffiliateLink, Article, ArticlesData, GalleryImage } from "@/lib/types"
 import { inferContentType } from "@/lib/content-type"
+import { normalizeArticleForeignPrices } from "@/lib/currency-to-jpy"
 
 /**
  * 画像使用許諾済みの古着屋(tonari/ROOM)の投稿を1記事として公開する共有ロジック。
@@ -102,7 +103,7 @@ export async function publishShopUpdate(input: ShopUpdateInput): Promise<ShopUpd
 
   const newId = generateId(`vintage-post-${input.shop}-${postUrl}`)
   const publishedAt = new Date().toISOString()
-  const article: Article = {
+  const article = await normalizeArticleForeignPrices({
     id: newId,
     slug: generateSlug(input.title, newId),
     title: input.title,
@@ -120,7 +121,7 @@ export async function publishShopUpdate(input: ShopUpdateInput): Promise<ShopUpd
     affiliateLinks,
     officialLinks: [{ label: shopInfo.label, url: shopInfo.officialUrl }],
     sourceRefs: [{ name: shopInfo.label, url: postUrl }],
-  }
+  } satisfies Article)
 
   let outcome: ReturnType<typeof addDistinctShopArticle> | undefined
   await mutateArticles((data) => {

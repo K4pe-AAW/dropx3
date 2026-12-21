@@ -25,6 +25,7 @@ import {
   isFashionsnapSourced,
   isPrTimesSourced,
 } from "./article-source"
+import { normalizeArticleForeignPrices } from "./currency-to-jpy"
 
 // 既存の公開数を引き継ぎつつ、2時間枠ごとに最低2件・最大5件を公開する。
 // 最低件数に届かない場合は、同じ枠内の後続cronで再試行する。
@@ -365,7 +366,7 @@ async function prepareArticle(draft: Draft): Promise<Article> {
   // 同じ下書きを再試行しても記事IDを増殖させない。
   const id = generateId(`${draft.id}-${AUTO_PUBLISH_POLICY_VERSION}`)
   const now = new Date().toISOString()
-  return {
+  const article: Article = {
     id,
     slug: generateSlug(title, id),
     title,
@@ -391,6 +392,7 @@ async function prepareArticle(draft: Draft): Promise<Article> {
       ? draft.sourceRefs
       : [...draft.sourceRefs, brushed.sourceRef],
   }
+  return normalizeArticleForeignPrices(article)
 }
 
 export async function runDailyAutoPublish(now = new Date()): Promise<{
